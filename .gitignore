@@ -1,0 +1,4 @@
+analisador
+analisador.exe
+*.o
+lex.yy.c

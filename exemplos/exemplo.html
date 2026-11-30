@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página de Teste</title>
+    <link rel="stylesheet" href="estilo.css">
+    <style>
+        body { font-family: Arial, sans-serif; }
+        h1 > span { color: #336699; }
+    </style>
+</head>
+<body class="principal" id='topo'>
+    <!-- Cabeçalho da página -->
+    <header>
+        <h1>Analisador <span>HTML</span></h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Início</a></li>
+                <li><a href="sobre.html" target=_blank>Sobre</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="intro">
+            <h2>Introdução</h2>
+            <p>Este é um parágrafo com <strong>negrito</strong>
+               e <em>itálico</em>.<br>
+               Segunda linha &amp; um símbolo &copy;.</p>
+            <img src="logo.png" alt="Logotipo">
+        </section>
+
+        <!--
+            Comentário de várias linhas
+            <p>isto não deve aparecer</p>
+        -->
+        <table border="1">
+            <tr>
+                <th>Nome</th>
+                <th>Nota</th>
+            </tr>
+            <tr>
+                <td>Ana</td>
+                <td>9.5</td>
+            </tr>
+        </table>
+
+        <form action="/enviar" method="post">
+            <input type="text" name="nome" required>
+            <button type="submit">Enviar</button>
+        </form>
+    </main>
+
+    <footer>
+        <p>UESPI - Compiladores - 2026</p>
+    </footer>
+    <script>
+        if (1 < 2) { console.log("<p>não é tag</p>"); }
+    </script>
+</body>
+</html>
