@@ -8,14 +8,14 @@ CC     = gcc
 CFLAGS = -Wall -Wextra -O2
 LEX    = flex
 ALVO   = analisador
-OBJS   = lex.yy.o main.o
+OBJS   = lex.yy.o main.o texto.o
 
 all: $(ALVO)
 
 $(ALVO): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-lex.yy.c: analisador.l
+lex.yy.c: analisador.l texto.h
 	$(LEX) analisador.l
 
 lex.yy.o: lex.yy.c
@@ -23,6 +23,9 @@ lex.yy.o: lex.yy.c
 
 main.o: main.c
 	$(CC) $(CFLAGS) -c main.c
+
+texto.o: texto.c texto.h
+	$(CC) $(CFLAGS) -c texto.c
 
 teste: $(ALVO)
 	./$(ALVO) exemplos/exemplo.html

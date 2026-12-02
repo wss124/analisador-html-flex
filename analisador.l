@@ -6,7 +6,7 @@
  * Aluno: Wellyson dos Santos
  *
  * Estrategia: estados do Flex.
- *   INITIAL     -> fora das tags: tags de fechamento, DOCTYPE e comentarios
+ *   INITIAL     -> texto da pagina, tags de fechamento, DOCTYPE e comentarios
  *   TAG         -> interior de uma tag de abertura (le os atributos nome=valor)
  *   COMENTARIO  -> interior de <!-- ... -->
  */
@@ -15,9 +15,12 @@
 #include <string.h>
 #include <ctype.h>
 
+#include "texto.h"
+
 static char tag_atual[64];   /* tag de abertura que esta sendo lida */
 
 static void copiar_nome(char *destino, const char *origem, size_t max);
+static void tratar_texto(const char *texto);
 static void tratar_atributo(const char *texto);
 %}
 
@@ -54,7 +57,9 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
                                     BEGIN(TAG);
                                 }
 
-.|\n                            { /* o resto ainda e ignorado */ }
+[^<]+                           { tratar_texto(yytext); }
+
+"<"                             { tratar_texto(yytext); /* '<' solto no texto */ }
 
  /* ---------------- Comentarios <!-- ... --> ---------------- */
 
@@ -83,6 +88,16 @@ static void copiar_nome(char *destino, const char *origem, size_t max)
         i++;
     }
     destino[i] = '\0';
+}
+
+/* Texto entre tags: normaliza os espacos como o navegador faz e,
+ * se sobrar algo, exibe. */
+static void tratar_texto(const char *texto)
+{
+    char *normal = normalizar_espacos(texto);
+    if (normal[0] != '\0')
+        printf("Texto:      \"%s\"\n", normal);
+    free(normal);
 }
 
 /* Separa "nome = valor" e remove as aspas do valor. */
