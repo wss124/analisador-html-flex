@@ -4,19 +4,34 @@
  *
  * Trabalho Pratico II - Compiladores (UESPI)
  * Aluno: Wellyson dos Santos
+ *
+ * Estrategia: estados do Flex.
+ *   INITIAL     -> fora das tags
+ *   TAG         -> interior de uma tag de abertura (le os atributos nome=valor)
  */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 
+static char tag_atual[64];   /* tag de abertura que esta sendo lida */
+
 static void copiar_nome(char *destino, const char *origem, size_t max);
+static void tratar_atributo(const char *texto);
 %}
 
 %option noyywrap nounput noinput
 
+%x TAG
+
 ESP        [ \t\r\n\f]
 NOME       [a-zA-Z][a-zA-Z0-9\-]*
+ATR_NOME   [a-zA-Z_:@][a-zA-Z0-9_:.\-]*
+VALOR      \"[^\"]*\"|\'[^\']*\'|[^ \t\r\n\f\"\'=<>`]+
 
 %%
+
+ /* ---------------- Fora das tags ---------------- */
 
 "</"{NOME}{ESP}*">"             {
                                     char nome[64];
@@ -24,13 +39,22 @@ NOME       [a-zA-Z][a-zA-Z0-9\-]*
                                     printf("Fechamento: %s\n", nome);
                                 }
 
-"<"{NOME}[^>]*">"               {
-                                    char nome[64];
-                                    copiar_nome(nome, yytext + 1, sizeof nome);
-                                    printf("Abertura:   %s\n", nome);
+"<"{NOME}                       {
+                                    copiar_nome(tag_atual, yytext + 1, sizeof tag_atual);
+                                    printf("Abertura:   %s\n", tag_atual);
+                                    BEGIN(TAG);
                                 }
 
 .|\n                            { /* o resto ainda e ignorado */ }
+
+ /* ---------------- Atributos de uma tag de abertura ---------------- */
+
+<TAG>{ATR_NOME}{ESP}*"="{ESP}*{VALOR}  { tratar_atributo(yytext); }
+<TAG>{ATR_NOME}                 { printf("    atributo: %s\n", yytext); }
+<TAG>{ESP}+                     { /* espacos entre atributos */ }
+<TAG>"/>"                       { BEGIN(INITIAL); }
+<TAG>">"                        { BEGIN(INITIAL); }
+<TAG>.                          { /* caractere inesperado: ignora */ }
 
 %%
 
@@ -44,4 +68,32 @@ static void copiar_nome(char *destino, const char *origem, size_t max)
         i++;
     }
     destino[i] = '\0';
+}
+
+/* Separa "nome = valor" e remove as aspas do valor. */
+static void tratar_atributo(const char *texto)
+{
+    const char *igual = strchr(texto, '=');
+    size_t tam_nome = (size_t) (igual - texto);
+    const char *valor;
+    size_t tam_valor;
+    char *nome, *val;
+
+    while (tam_nome > 0 && isspace((unsigned char) texto[tam_nome - 1]))
+        tam_nome--;
+
+    valor = igual + 1;
+    while (isspace((unsigned char) *valor))
+        valor++;
+    tam_valor = strlen(valor);
+    if (tam_valor >= 2 && (valor[0] == '"' || valor[0] == '\'')) {
+        valor++;
+        tam_valor -= 2;
+    }
+
+    nome = strndup(texto, tam_nome);
+    val  = strndup(valor, tam_valor);
+    printf("    atributo: %s = \"%s\"\n", nome, val);
+    free(nome);
+    free(val);
 }
