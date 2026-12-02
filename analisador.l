@@ -9,6 +9,7 @@
  *   INITIAL     -> texto da pagina, tags de fechamento, DOCTYPE e comentarios
  *   TAG         -> interior de uma tag de abertura (le os atributos nome=valor)
  *   COMENTARIO  -> interior de <!-- ... -->
+ *   BRUTO       -> conteudo de <script> e <style> (nao e texto exibido)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,17 +18,20 @@
 
 #include "texto.h"
 
-static char tag_atual[64];   /* tag de abertura que esta sendo lida */
+static char tag_atual[64];   /* tag de abertura que esta sendo lida  */
+static char tag_bruta[64];   /* script/style cujo conteudo e pulado  */
 
 static void copiar_nome(char *destino, const char *origem, size_t max);
 static void tratar_texto(const char *texto);
 static void tratar_atributo(const char *texto);
+static void finalizar_abertura(int auto_fechada);
 %}
 
 %option noyywrap nounput noinput
 
 %x COMENTARIO
 %x TAG
+%x BRUTO
 
 ESP        [ \t\r\n\f]
 NOME       [a-zA-Z][a-zA-Z0-9\-]*
@@ -72,9 +76,22 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
 <TAG>{ATR_NOME}{ESP}*"="{ESP}*{VALOR}  { tratar_atributo(yytext); }
 <TAG>{ATR_NOME}                 { printf("    atributo: %s\n", yytext); }
 <TAG>{ESP}+                     { /* espacos entre atributos */ }
-<TAG>"/>"                       { BEGIN(INITIAL); }
-<TAG>">"                        { BEGIN(INITIAL); }
+<TAG>"/>"                       { finalizar_abertura(1); }
+<TAG>">"                        { finalizar_abertura(0); }
 <TAG>.                          { /* caractere inesperado: ignora */ }
+
+ /* ---------------- Conteudo de <script> e <style> ---------------- */
+
+<BRUTO>"</"{NOME}{ESP}*">"      {
+                                    char nome[64];
+                                    copiar_nome(nome, yytext + 2, sizeof nome);
+                                    if (strcmp(nome, tag_bruta) == 0) {
+                                        printf("Fechamento: %s\n", nome);
+                                        BEGIN(INITIAL);
+                                    }
+                                }
+<BRUTO>[^<]+                    { /* codigo JS/CSS: nao e conteudo exibido */ }
+<BRUTO>"<"                      { }
 
 %%
 
@@ -126,4 +143,16 @@ static void tratar_atributo(const char *texto)
     printf("    atributo: %s = \"%s\"\n", nome, val);
     free(nome);
     free(val);
+}
+
+/* Chamado no '>' ou '/>' que termina a tag de abertura. */
+static void finalizar_abertura(int auto_fechada)
+{
+    if (!auto_fechada &&
+        (strcmp(tag_atual, "script") == 0 || strcmp(tag_atual, "style") == 0)) {
+        strcpy(tag_bruta, tag_atual);
+        BEGIN(BRUTO);
+    } else {
+        BEGIN(INITIAL);
+    }
 }
