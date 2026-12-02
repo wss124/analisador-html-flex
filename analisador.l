@@ -6,8 +6,9 @@
  * Aluno: Wellyson dos Santos
  *
  * Estrategia: estados do Flex.
- *   INITIAL     -> fora das tags
+ *   INITIAL     -> fora das tags: tags de fechamento, DOCTYPE e comentarios
  *   TAG         -> interior de uma tag de abertura (le os atributos nome=valor)
+ *   COMENTARIO  -> interior de <!-- ... -->
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,16 +23,24 @@ static void tratar_atributo(const char *texto);
 
 %option noyywrap nounput noinput
 
+%x COMENTARIO
 %x TAG
 
 ESP        [ \t\r\n\f]
 NOME       [a-zA-Z][a-zA-Z0-9\-]*
 ATR_NOME   [a-zA-Z_:@][a-zA-Z0-9_:.\-]*
 VALOR      \"[^\"]*\"|\'[^\']*\'|[^ \t\r\n\f\"\'=<>`]+
+DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
 
 %%
 
  /* ---------------- Fora das tags ---------------- */
+
+"\xEF\xBB\xBF"                  { /* marca BOM do UTF-8: ignorada */ }
+
+"<!"{DOCTYPE}[^>]*">"           { printf("DOCTYPE:    %s\n", yytext); }
+
+"<!--"                          { BEGIN(COMENTARIO); }
 
 "</"{NOME}{ESP}*">"             {
                                     char nome[64];
@@ -46,6 +55,12 @@ VALOR      \"[^\"]*\"|\'[^\']*\'|[^ \t\r\n\f\"\'=<>`]+
                                 }
 
 .|\n                            { /* o resto ainda e ignorado */ }
+
+ /* ---------------- Comentarios <!-- ... --> ---------------- */
+
+<COMENTARIO>"-->"               { BEGIN(INITIAL); }
+<COMENTARIO>[^-]+               { /* ignora */ }
+<COMENTARIO>"-"                 { /* ignora */ }
 
  /* ---------------- Atributos de uma tag de abertura ---------------- */
 
