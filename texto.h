@@ -10,4 +10,9 @@
  * Retorna uma nova string, que deve ser liberada com free(). */
 char *normalizar_espacos(const char *texto);
 
+/* Conta os caracteres que aparecem na tela:
+ *   - letras acentuadas (UTF-8) contam como 1 caractere;
+ *   - entidades como &amp; &nbsp; &#169; contam como 1 caractere. */
+long contar_caracteres_visiveis(const char *texto);
+
 #endif

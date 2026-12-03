@@ -17,6 +17,7 @@
 #endif
 
 #include "arvore.h"
+#include "estatisticas.h"
 
 /* Definidos no codigo gerado pelo Flex (lex.yy.c). */
 extern FILE *yyin;
@@ -47,6 +48,7 @@ int main(int argc, char *argv[])
     yylex();
 
     arvore_imprimir();
+    estat_imprimir();
 
     arvore_liberar();
 

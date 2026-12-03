@@ -17,7 +17,11 @@
 #include <ctype.h>
 
 #include "arvore.h"
+#include "estatisticas.h"
 #include "texto.h"
+
+/* Executado antes de toda acao: conta as quebras de linha do trecho lido. */
+#define YY_USER_ACTION estat_contar_linhas(yytext, yyleng);
 
 static char tag_atual[64];   /* tag de abertura que esta sendo lida  */
 static char tag_bruta[64];   /* script/style cujo conteudo e pulado  */
@@ -54,6 +58,7 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
                                     char nome[64];
                                     copiar_nome(nome, yytext + 2, sizeof nome);
                                     arvore_fechar_tag(nome);
+                                    estat_somar_par();
                                 }
 
 "<"{NOME}                       {
@@ -88,6 +93,7 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
                                     copiar_nome(nome, yytext + 2, sizeof nome);
                                     if (strcmp(nome, tag_bruta) == 0) {
                                         arvore_fechar_tag(nome);
+                                        estat_somar_par();
                                         BEGIN(INITIAL);
                                     }
                                 }
@@ -109,12 +115,14 @@ static void copiar_nome(char *destino, const char *origem, size_t max)
 }
 
 /* Texto entre tags: normaliza os espacos como o navegador faz e,
- * se sobrar algo, coloca na arvore. */
+ * se sobrar algo, coloca na arvore e soma os caracteres. */
 static void tratar_texto(const char *texto)
 {
     char *normal = normalizar_espacos(texto);
-    if (normal[0] != '\0')
+    if (normal[0] != '\0') {
         arvore_adicionar_texto(normal);
+        estat_somar_caracteres(contar_caracteres_visiveis(normal));
+    }
     free(normal);
 }
 
@@ -152,6 +160,13 @@ static void finalizar_abertura(int auto_fechada)
     int vazia = tag_eh_vazia(tag_atual);
 
     arvore_fim_tag_abertura(vazia || auto_fechada);
+
+    /* <br> e <img> contam como um par, conforme o enunciado.
+     * Uma tag comum escrita como <div/> tambem abre e fecha. */
+    if (strcmp(tag_atual, "br") == 0 || strcmp(tag_atual, "img") == 0)
+        estat_somar_par();
+    else if (auto_fechada && !vazia)
+        estat_somar_par();
 
     if (!auto_fechada &&
         (strcmp(tag_atual, "script") == 0 || strcmp(tag_atual, "style") == 0)) {
