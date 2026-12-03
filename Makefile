@@ -4,25 +4,28 @@
 #   make teste    compila e executa com o arquivo de exemplo
 #   make clean    remove os arquivos gerados
 
-CC     = gcc	
+CC     = gcc
 CFLAGS = -Wall -Wextra -O2
 LEX    = flex
 ALVO   = analisador
-OBJS   = lex.yy.o main.o texto.o
+OBJS   = lex.yy.o main.o arvore.o texto.o
 
 all: $(ALVO)
 
 $(ALVO): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-lex.yy.c: analisador.l texto.h
+lex.yy.c: analisador.l arvore.h texto.h
 	$(LEX) analisador.l
 
 lex.yy.o: lex.yy.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-sign-compare -c lex.yy.c
 
-main.o: main.c
+main.o: main.c arvore.h
 	$(CC) $(CFLAGS) -c main.c
+
+arvore.o: arvore.c arvore.h
+	$(CC) $(CFLAGS) -c arvore.c
 
 texto.o: texto.c texto.h
 	$(CC) $(CFLAGS) -c texto.c

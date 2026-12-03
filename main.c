@@ -16,6 +16,8 @@
 #include <unistd.h>
 #endif
 
+#include "arvore.h"
+
 /* Definidos no codigo gerado pelo Flex (lex.yy.c). */
 extern FILE *yyin;
 int yylex(void);
@@ -41,8 +43,12 @@ int main(int argc, char *argv[])
                     "ou Ctrl+Z e Enter (Windows).\n\n");
     }
 
+    arvore_iniciar();
     yylex();
-    printf("Leitura concluida.\n");
+
+    arvore_imprimir();
+
+    arvore_liberar();
 
     if (yyin != stdin)
         fclose(yyin);

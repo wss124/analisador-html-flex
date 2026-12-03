@@ -16,6 +16,7 @@
 #include <string.h>
 #include <ctype.h>
 
+#include "arvore.h"
 #include "texto.h"
 
 static char tag_atual[64];   /* tag de abertura que esta sendo lida  */
@@ -45,19 +46,19 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
 
 "\xEF\xBB\xBF"                  { /* marca BOM do UTF-8: ignorada */ }
 
-"<!"{DOCTYPE}[^>]*">"           { printf("DOCTYPE:    %s\n", yytext); }
+"<!"{DOCTYPE}[^>]*">"           { arvore_definir_doctype(yytext); }
 
 "<!--"                          { BEGIN(COMENTARIO); }
 
 "</"{NOME}{ESP}*">"             {
                                     char nome[64];
                                     copiar_nome(nome, yytext + 2, sizeof nome);
-                                    printf("Fechamento: %s\n", nome);
+                                    arvore_fechar_tag(nome);
                                 }
 
 "<"{NOME}                       {
                                     copiar_nome(tag_atual, yytext + 1, sizeof tag_atual);
-                                    printf("Abertura:   %s\n", tag_atual);
+                                    arvore_abrir_tag(tag_atual);
                                     BEGIN(TAG);
                                 }
 
@@ -74,7 +75,7 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
  /* ---------------- Atributos de uma tag de abertura ---------------- */
 
 <TAG>{ATR_NOME}{ESP}*"="{ESP}*{VALOR}  { tratar_atributo(yytext); }
-<TAG>{ATR_NOME}                 { printf("    atributo: %s\n", yytext); }
+<TAG>{ATR_NOME}                 { arvore_adicionar_atributo(yytext, NULL); }
 <TAG>{ESP}+                     { /* espacos entre atributos */ }
 <TAG>"/>"                       { finalizar_abertura(1); }
 <TAG>">"                        { finalizar_abertura(0); }
@@ -86,7 +87,7 @@ DOCTYPE    [Dd][Oo][Cc][Tt][Yy][Pp][Ee]
                                     char nome[64];
                                     copiar_nome(nome, yytext + 2, sizeof nome);
                                     if (strcmp(nome, tag_bruta) == 0) {
-                                        printf("Fechamento: %s\n", nome);
+                                        arvore_fechar_tag(nome);
                                         BEGIN(INITIAL);
                                     }
                                 }
@@ -108,12 +109,12 @@ static void copiar_nome(char *destino, const char *origem, size_t max)
 }
 
 /* Texto entre tags: normaliza os espacos como o navegador faz e,
- * se sobrar algo, exibe. */
+ * se sobrar algo, coloca na arvore. */
 static void tratar_texto(const char *texto)
 {
     char *normal = normalizar_espacos(texto);
     if (normal[0] != '\0')
-        printf("Texto:      \"%s\"\n", normal);
+        arvore_adicionar_texto(normal);
     free(normal);
 }
 
@@ -140,7 +141,7 @@ static void tratar_atributo(const char *texto)
 
     nome = strndup(texto, tam_nome);
     val  = strndup(valor, tam_valor);
-    printf("    atributo: %s = \"%s\"\n", nome, val);
+    arvore_adicionar_atributo(nome, val);
     free(nome);
     free(val);
 }
@@ -148,6 +149,10 @@ static void tratar_atributo(const char *texto)
 /* Chamado no '>' ou '/>' que termina a tag de abertura. */
 static void finalizar_abertura(int auto_fechada)
 {
+    int vazia = tag_eh_vazia(tag_atual);
+
+    arvore_fim_tag_abertura(vazia || auto_fechada);
+
     if (!auto_fechada &&
         (strcmp(tag_atual, "script") == 0 || strcmp(tag_atual, "style") == 0)) {
         strcpy(tag_bruta, tag_atual);
